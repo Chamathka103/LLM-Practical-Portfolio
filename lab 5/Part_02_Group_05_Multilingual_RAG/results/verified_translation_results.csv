@@ -1,0 +1,28 @@
+﻿language,fact_id,method,expected_page,retrieved_pages,hit_at_4,elapsed_seconds,verified_english_query
+English,number_of_degrees,Direct multilingual,5,2;1;20;5,1,1.818,How many UGC-approved computing degrees are listed in the handbook?
+English,number_of_degrees,Verified English translation,5,2;1;20;5,1,0.0,How many UGC-approved computing degrees are listed in the handbook?
+English,number_of_degrees,Combined retrieval,5,2;1;20;5,1,0.0,How many UGC-approved computing degrees are listed in the handbook?
+Sinhala,number_of_degrees,Direct multilingual,5,1;2;12;9,0,0.676,How many UGC-approved computing degrees are listed in the handbook?
+Sinhala,number_of_degrees,Verified English translation,5,2;1;20;5,1,0.0,How many UGC-approved computing degrees are listed in the handbook?
+Sinhala,number_of_degrees,Combined retrieval,5,1;2;12;20,0,0.0,How many UGC-approved computing degrees are listed in the handbook?
+Tamil,number_of_degrees,Direct multilingual,5,1;12;2;9,0,0.837,How many UGC-approved computing degrees are listed in the handbook?
+Tamil,number_of_degrees,Verified English translation,5,2;1;20;5,1,0.0,How many UGC-approved computing degrees are listed in the handbook?
+Tamil,number_of_degrees,Combined retrieval,5,1;2;12;20,0,0.0,How many UGC-approved computing degrees are listed in the handbook?
+English,cs_duration,Direct multilingual,12,12;12;9;15,1,0.159,How many years is the BSc (Honours) in Computer Science?
+English,cs_duration,Verified English translation,12,12;12;9;15,1,0.0,How many years is the BSc (Honours) in Computer Science?
+English,cs_duration,Combined retrieval,12,12;12;9;15,1,0.0,How many years is the BSc (Honours) in Computer Science?
+Sinhala,cs_duration,Direct multilingual,12,9;12;15;17,1,0.574,How many years is the BSc (Honours) in Computer Science?
+Sinhala,cs_duration,Verified English translation,12,12;12;9;15,1,0.0,How many years is the BSc (Honours) in Computer Science?
+Sinhala,cs_duration,Combined retrieval,12,12;9;15;12,1,0.0,How many years is the BSc (Honours) in Computer Science?
+Tamil,cs_duration,Direct multilingual,12,14;16;15;12,1,0.689,How many years is the BSc (Honours) in Computer Science?
+Tamil,cs_duration,Verified English translation,12,12;12;9;15,1,0.0,How many years is the BSc (Honours) in Computer Science?
+Tamil,cs_duration,Combined retrieval,12,12;15;14;12,1,0.0,How many years is the BSc (Honours) in Computer Science?
+English,multimedia_duration,Direct multilingual,18,18;18;4;9,1,0.128,What is the duration of the BSc in Multimedia?
+English,multimedia_duration,Verified English translation,18,18;18;4;9,1,0.0,What is the duration of the BSc in Multimedia?
+English,multimedia_duration,Combined retrieval,18,18;18;4;9,1,0.0,What is the duration of the BSc in Multimedia?
+Sinhala,multimedia_duration,Direct multilingual,18,12;9;12;4,0,0.59,What is the duration of the BSc in Multimedia?
+Sinhala,multimedia_duration,Verified English translation,18,18;18;4;9,1,0.0,What is the duration of the BSc in Multimedia?
+Sinhala,multimedia_duration,Combined retrieval,18,9;4;12;18,1,0.0,What is the duration of the BSc in Multimedia?
+Tamil,multimedia_duration,Direct multilingual,18,18;18;19;9,1,0.534,What is the duration of the BSc in Multimedia?
+Tamil,multimedia_duration,Verified English translation,18,18;18;4;9,1,0.0,What is the duration of the BSc in Multimedia?
+Tamil,multimedia_duration,Combined retrieval,18,18;18;9;19,1,0.0,What is the duration of the BSc in Multimedia?

@@ -1,0 +1,10 @@
+﻿fact_id,language,question,reference_answer,expected_page,source_document
+number_of_degrees,English,How many UGC-approved computing degrees are listed in the handbook?,Five UGC-approved computing degrees are listed.,5,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+number_of_degrees,Sinhala,අත්පොතේ සඳහන් UGC අනුමත පරිගණක උපාධි පාඨමාලා ගණන කීයද?,Five UGC-approved computing degrees are listed.,5,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+number_of_degrees,Tamil,கையேட்டில் குறிப்பிடப்பட்டுள்ள UGC அங்கீகரித்த கணினித் துறைப் பட்டப்படிப்புகள் எத்தனை?,Five UGC-approved computing degrees are listed.,5,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+cs_duration,English,How many years is the BSc (Honours) in Computer Science?,The BSc (Honours) in Computer Science lasts four years.,12,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+cs_duration,Sinhala,පරිගණක විද්‍යා ගෞරව උපාධියේ කාලසීමාව වසර කීයද?,The BSc (Honours) in Computer Science lasts four years.,12,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+cs_duration,Tamil,கணினி அறிவியல் கௌரவ இளங்கலைப் பட்டப்படிப்பின் காலம் எத்தனை ஆண்டுகள்?,The BSc (Honours) in Computer Science lasts four years.,12,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+multimedia_duration,English,What is the duration of the BSc in Multimedia?,The BSc in Multimedia lasts three years.,18,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+multimedia_duration,Sinhala,බහුමාධ්‍ය විද්‍යාවේ BSc උපාධියේ කාලසීමාව කොපමණද?,The BSc in Multimedia lasts three years.,18,COMPUTING AWARD HANDBOOK_MOHE (2).pdf
+multimedia_duration,Tamil,மல்டிமீடியா இளங்கலைப் பட்டப்படிப்பின் கால அளவு என்ன?,The BSc in Multimedia lasts three years.,18,COMPUTING AWARD HANDBOOK_MOHE (2).pdf

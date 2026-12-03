@@ -1,0 +1,331 @@
+import os
+import shutil
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_ollama import OllamaEmbeddings
+from langchain_chroma import Chroma
+
+DOCS_DIR = "./docs"
+PERSIST_DIR = "./chroma_db"
+EMBED_MODEL = "qwen3-embedding:0.6b"
+COLLECTION_NAME = "university_docs"
+
+
+def load_pdfs(folder_path: str):
+    os.makedirs(folder_path, exist_ok=True)
+    pdf_files = sorted([f for f in os.listdir(folder_path) if f.lower().endswith(".pdf")])
+    all_pages = []
+
+    for pdf_name in pdf_files:
+        pdf_path = os.path.join(folder_path, pdf_name)
+        loader = PyMuPDFLoader(pdf_path)
+        pages = loader.load()
+        for page in pages:
+            text = (page.page_content or "").strip()
+            if text:
+                page.page_content = text
+                page.metadata["source_file"] = pdf_name
+                all_pages.append(page)
+
+    return all_pages, pdf_files
+
+
+def ingest_documents(
+    folder_path: str = DOCS_DIR,
+    persist_dir: str = PERSIST_DIR,
+    reset_existing: bool = False,
+):
+    if reset_existing and os.path.exists(persist_dir):
+        shutil.rmtree(persist_dir)
+
+    pages, pdf_files = load_pdfs(folder_path)
+    if not pages:
+        print(
+            f"No text-bearing PDF pages found in '{os.path.abspath(folder_path)}'. "
+            "Add PDF files there and run again."
+        )
+        return None
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=800,
+        chunk_overlap=150,
+        separators=["\n\n", "\n", ". ", " ", ""],
+    )
+    chunks = splitter.split_documents(pages)
+
+    embeddings = OllamaEmbeddings(model=EMBED_MODEL)
+    vectorstore = Chroma.from_documents(
+        documents=chunks,
+        embedding=embeddings,
+        persist_directory=persist_dir,
+        collection_name=COLLECTION_NAME,
+    )
+
+    print(
+        f"Indexed {len(chunks)} chunks from {len(pdf_files)} PDF(s) "
+        f"into '{os.path.abspath(persist_dir)}'."
+    )
+    return vectorstore
+
+
+if __name__ == "__main__":
+    ingest_documents(reset_existing=False)
+
+from pathlib import Path
+from langchain_ollama import ChatOllama, OllamaEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
+
+CHROMA_DIR = Path("chroma_db")
+COLLECTION_NAME = "university_docs"
+EMBEDDING_MODEL = "qwen3-embedding:0.6b"
+LLM_MODEL = "llama3.2:3b"
+
+PROMPT_TEMPLATE = """You are a helpful University AI Assistant.
+Answer the user's question using ONLY the provided context from university documents.
+If the answer cannot be found in the context, state clearly that the provided documents do not contain that information.
+Include the document source and page number when helpful.
+
+Context:
+{context}
+
+Question:
+{question}
+
+Answer:"""
+
+
+def format_docs(docs) -> str:
+    formatted = []
+    for i, doc in enumerate(docs, start=1):
+        source = doc.metadata.get("source", "Unknown document")
+        page = doc.metadata.get("page", "N/A")
+        formatted.append(f"[{i}] ({source}, Page {page})\n{doc.page_content}")
+    return "\n\n".join(formatted)
+
+
+def build_rag_chain(k: int = 4):
+    embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL)
+    vectorstore = Chroma(
+        collection_name=COLLECTION_NAME,
+        embedding_function=embeddings,
+        persist_directory=str(CHROMA_DIR),
+    )
+    retriever = vectorstore.as_retriever(search_kwargs={"k": k})
+    llm = ChatOllama(model=LLM_MODEL, temperature=0.2)
+    prompt = ChatPromptTemplate.from_template(PROMPT_TEMPLATE)
+
+    chain = (
+        {"context": retriever | format_docs, "question": RunnablePassthrough()}
+        | prompt
+        | llm
+        | StrOutputParser()
+    )
+    return chain
+
+
+def run_cli() -> None:
+    if not CHROMA_DIR.exists():
+        print("Vector store not found. Run 'python ingest.py' first.")
+        return
+
+    chain = build_rag_chain(k=4)
+    print("University RAG CLI ready. Type 'exit' or 'quit' to stop.\n")
+
+    while True:
+        question = input("Ask a university question (or exit): ").strip()
+        if not question:
+            continue
+        if question.lower() in {"exit", "quit"}:
+            break
+
+        answer = chain.invoke(question)
+        print(f"\nAnswer: {answer}\n")
+
+
+if __name__ == "__main__":
+    run_cli()
+
+import tempfile
+from pathlib import Path
+import fitz  # PyMuPDF
+import streamlit as st
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_ollama import ChatOllama, OllamaEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+CHROMA_DIR = Path("chroma_db")
+COLLECTION_NAME = "university_docs"
+EMBEDDING_MODEL = "qwen3-embedding:0.6b"
+LLM_MODEL = "llama3.2:3b"
+
+PROMPT_TEMPLATE = """You are a helpful University AI Assistant.
+Answer the user's question using ONLY the provided context from university documents.
+If the answer is not in the provided documents, say you cannot find it in the uploaded documents.
+Cite the source file name and page number where appropriate.
+
+Context:
+{context}
+
+Question:
+{question}
+
+Answer:"""
+
+
+@st.cache_resource
+def get_embeddings() -> OllamaEmbeddings:
+    return OllamaEmbeddings(model=EMBEDDING_MODEL)
+
+
+@st.cache_resource
+def get_llm() -> ChatOllama:
+    return ChatOllama(model=LLM_MODEL, temperature=0.2)
+
+
+def get_vectorstore() -> Chroma:
+    return Chroma(
+        collection_name=COLLECTION_NAME,
+        embedding_function=get_embeddings(),
+        persist_directory=str(CHROMA_DIR),
+    )
+
+
+def extract_docs_from_uploaded_pdfs(uploaded_files) -> list[Document]:
+    docs: list[Document] = []
+    for uploaded_file in uploaded_files:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            tmp.write(uploaded_file.getvalue())
+            tmp_path = Path(tmp.name)
+
+        try:
+            pdf = fitz.open(tmp_path)
+            for page_idx in range(len(pdf)):
+                text = pdf[page_idx].get_text("text").strip()
+                if text:
+                    docs.append(
+                        Document(
+                            page_content=text,
+                            metadata={
+                                "source": uploaded_file.name,
+                                "page": page_idx + 1,
+                            },
+                        )
+                    )
+            pdf.close()
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink()
+
+    return docs
+
+
+def index_uploaded_pdfs(uploaded_files) -> int:
+    raw_docs = extract_docs_from_uploaded_pdfs(uploaded_files)
+    if not raw_docs:
+        return 0
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=1000,
+        chunk_overlap=200,
+        separators=["\n\n", "\n", ". ", " ", ""],
+    )
+    chunks = splitter.split_documents(raw_docs)
+
+    vectorstore = get_vectorstore()
+    vectorstore.add_documents(chunks)
+    return len(chunks)
+
+
+def format_docs(docs) -> str:
+    blocks = []
+    for i, doc in enumerate(docs, start=1):
+        source = doc.metadata.get("source", "Unknown PDF")
+        page = doc.metadata.get("page", "N/A")
+        blocks.append(f"[{i}] ({source}, Page {page})\n{doc.page_content}")
+    return "\n\n".join(blocks)
+
+
+def answer_question(question: str, k: int = 4) -> tuple[str, list[Document]]:
+    vectorstore = get_vectorstore()
+    retriever = vectorstore.as_retriever(search_kwargs={"k": k})
+    retrieved_docs = retriever.invoke(question)
+
+    context_str = format_docs(retrieved_docs)
+    prompt = ChatPromptTemplate.from_template(PROMPT_TEMPLATE)
+    chain = prompt | get_llm() | StrOutputParser()
+
+    response = chain.invoke({"context": context_str, "question": question})
+    return response, retrieved_docs
+
+
+def main() -> None:
+    st.set_page_config(page_title="University AI Assistant", page_icon="🎓", layout="centered")
+    st.title("🎓 University AI Assistant")
+    st.caption("Ask questions based on university documents")
+
+    with st.sidebar:
+        st.header("Upload University PDFs")
+        uploaded_files = st.file_uploader(
+            "Choose one or more PDF files",
+            type=["pdf"],
+            accept_multiple_files=True,
+        )
+        top_k = st.slider("Retrieved chunks (top-k)", min_value=2, max_value=10, value=4)
+
+        if st.button("Process & Index PDFs", type="primary", use_container_width=True):
+            if uploaded_files:
+                with st.spinner("Extracting and indexing PDFs..."):
+                    num_chunks = index_uploaded_pdfs(uploaded_files)
+                if num_chunks > 0:
+                    st.success(f"Indexed {num_chunks} chunks from {len(uploaded_files)} PDF(s).")
+                else:
+                    st.warning("No extractable text found in the uploaded PDF(s).")
+            else:
+                st.info("Please upload at least one PDF file first.")
+
+        if st.button("Clear Chat History", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+
+    user_query = st.chat_input("Ask your university question...")
+    if user_query:
+        st.session_state.messages.append({"role": "user", "content": user_query})
+        with st.chat_message("user"):
+            st.markdown(user_query)
+
+        with st.chat_message("assistant"):
+            with st.spinner("Searching documents and generating answer..."):
+                try:
+                    reply, sources = answer_question(user_query, k=top_k)
+                    st.markdown(reply)
+
+                    if sources:
+                        with st.expander("View Retrieved Sources"):
+                            for doc in sources:
+                                src = doc.metadata.get("source", "Unknown")
+                                pg = doc.metadata.get("page", "N/A")
+                                st.markdown(f"**{src}** — Page {pg}")
+                                st.caption(doc.page_content[:400] + ("..." if len(doc.page_content) > 400 else ""))
+                except Exception as exc:
+                    reply = f"Error querying RAG pipeline: {exc}"
+                    st.error(reply)
+
+        st.session_state.messages.append({"role": "assistant", "content": reply})
+
+
+if __name__ == "__main__":
+    main()
+
